@@ -320,12 +320,14 @@ role gate.
 
 | Variable | Needed at | Notes |
 |---|---|---|
-| `DATABASE_URL` | **build + runtime** | Transaction pooler, `:6543`. Needed at build because `prisma.ts` constructs the client at module load. No query runs at build. |
+| `DATABASE_URL` | runtime | Transaction pooler, `:6543`. No longer needed at build: since `733ae6e` `prisma.ts` constructs the client on first use rather than at module load. |
 | `DIRECT_URL` | migrations only | Session pooler, `:5432`. DDL over the transaction pooler hangs silently. |
 | `NEXT_PUBLIC_SUPABASE_URL` | **build** | Inlined into the client bundle |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **build** | Inlined into the client bundle |
 | `NEXT_PUBLIC_APP_URL` | **build** | Inlined |
 | `SUPABASE_SERVICE_ROLE_KEY` | runtime | **Registration fails without it** — `syncUserProfile` verifies the auth user via the admin API |
+| `RESEND_API_KEY` | runtime | Job notification email. Absent, `sendEmail` logs the message instead of sending it and the request succeeds — so its absence is silent by design. |
+| `EMAIL_FROM` | runtime | e.g. `FaultFx <noreply@yourdomain.com>`. Defaults to Resend's shared test sender, which **only delivers to the Resend account owner** — a verified domain is required before anyone else receives mail. |
 
 The three `NEXT_PUBLIC_*` variables are substituted at build time. If they are
 missing the build *succeeds* and the app breaks in the browser, which is a far

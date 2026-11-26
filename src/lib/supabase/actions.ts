@@ -4,7 +4,10 @@ import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { appUrl } from "@/lib/email/send";
+import { notifyJobAssigned, notifyJobStatusChanged } from "@/lib/email/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { prisma } from "../prisma";
 import type {
@@ -456,6 +459,86 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+/**
+ * Starts a password reset.
+ *
+ * The answer is the same whether or not an account exists. Saying "no such
+ * account" would let anyone test email addresses against the platform, which
+ * is the same reason `signInWithPassword` refuses to say which half of the
+ * credentials was wrong.
+ *
+ * The emailed link lands on /auth/callback, which exchanges the code for a
+ * session and forwards to /update-password.
+ */
+export async function requestPasswordReset(
+  _prevState: { error?: string; sent?: boolean } | null,
+  formData: FormData
+): Promise<{ error?: string; sent?: boolean }> {
+  const email = String(formData.get("email") ?? "").trim();
+
+  if (!email) {
+    return { error: "Enter your email address." };
+  }
+
+  const supabase = await createClient();
+  const origin = await originUrl();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?redirectTo=/update-password`,
+  });
+
+  if (error) {
+    // Logged, never shown — the caller gets the same reply either way.
+    console.error("[auth] password reset request failed:", error.message);
+  }
+
+  return { sent: true };
+}
+
+/**
+ * Sets a new password for whoever holds the current session.
+ *
+ * Reached from the emailed recovery link, which is what put that session in
+ * place; Supabase validates it, so nothing here needs the old password. A
+ * caller who arrives without a session gets told the link is spent rather
+ * than a generic failure.
+ */
+export async function updatePassword(
+  _prevState: { error: string } | null,
+  formData: FormData
+): Promise<{ error: string } | void> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (password.length < 8) {
+    return { error: "Your new password must be at least 8 characters." };
+  }
+  if (password !== confirm) {
+    return { error: "Those two passwords do not match." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      error:
+        "That reset link has expired or has already been used. Request a new one.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  // Outside the error branch: redirect throws a control-flow exception.
+  redirect("/dashboard");
 }
 
 // ─── Users ──────────────────────────────────────────────────────────────────
@@ -1552,6 +1635,19 @@ export async function createJob(input: {
 
   revalidatePath("/dashboard");
   revalidatePath("/fault-log");
+
+  /**
+   * Tell the electrician they have work waiting.
+   *
+   * `after` runs this once the response is on its way, so a slow or failing
+   * mail provider cannot delay the assignment or fail it. The origin is read
+   * out here rather than inside the callback: `appUrl` prefers the configured
+   * app URL anyway, and this keeps the notification independent of whether
+   * request APIs are still reachable.
+   */
+  const assignOrigin = appUrl(await originUrl());
+  after(() => notifyJobAssigned(job.id, assignOrigin));
+
   return job;
 }
 
@@ -1702,6 +1798,19 @@ export async function updateJobStatus(jobId: string, status: JobStatus) {
 
   revalidatePath("/dashboard");
   revalidatePath("/fault-log");
+
+  /**
+   * Tell the client their call-out moved on.
+   *
+   * Only these three statuses are worth an email, and only an electrician or
+   * an admin can reach them (a client's single option is CANCELLED), so this
+   * never tells someone about their own action.
+   */
+  if (status === "ACCEPTED" || status === "IN_PROGRESS" || status === "COMPLETED") {
+    const statusOrigin = appUrl(await originUrl());
+    after(() => notifyJobStatusChanged(jobId, status, statusOrigin));
+  }
+
   return job;
 }
 

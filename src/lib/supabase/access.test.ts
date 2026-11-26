@@ -41,6 +41,25 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+/**
+ * `after` needs a real request scope, which there isn't one of here. The
+ * callbacks are captured instead of run, so a test can assert that a
+ * notification was scheduled without any of them reaching the network.
+ */
+const scheduled: Array<() => unknown> = [];
+vi.mock("next/server", () => ({
+  after: (fn: () => unknown) => {
+    scheduled.push(fn);
+  },
+}));
+
+/** Stubbed wholesale: what matters is that the right one was scheduled. */
+const notifyMock = {
+  notifyJobAssigned: vi.fn(),
+  notifyJobStatusChanged: vi.fn(),
+};
+vi.mock("@/lib/email/notify", () => notifyMock);
+
 /** The signed-in auth user, swapped per test. */
 let sessionUserId: string | null = null;
 
@@ -124,6 +143,7 @@ function actingAsStranger(organisationId = ORG_ID) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  scheduled.length = 0;
   orgCookie = undefined;
   signOut();
 });
@@ -689,5 +709,91 @@ describe("listAssignableElectricians", () => {
       ntaVerified: true,
       isAvailable: true,
     });
+  });
+});
+
+// ── Notifications ───────────────────────────────────────────────────────────
+/**
+ * Email is the only thing that tells an electrician they have work, so "was a
+ * notification scheduled" is worth asserting. These check the scheduling
+ * decision, not the message: `after` is stubbed to capture rather than run,
+ * and the notify module is mocked, so nothing here touches mail or the
+ * network.
+ */
+describe("notifications", () => {
+  it("tells the electrician when a fault is assigned to them", async () => {
+    signInAs("CLIENT");
+    prismaMock.faultReport.findUnique.mockResolvedValue({
+      id: "fault-1",
+      reporterId: CLIENT_ID,
+      jobs: [],
+    });
+    prismaMock.electricianProfile.findUnique.mockResolvedValue({
+      ntaVerified: true,
+      isAvailable: true,
+    });
+    prismaMock.$transaction.mockResolvedValue({ id: "job-new" });
+
+    await actions.createJob({ faultId: "fault-1", electricianId: ELEC_PROFILE_ID });
+
+    expect(scheduled).toHaveLength(1);
+    scheduled.forEach((fn) => fn());
+    expect(notifyMock.notifyJobAssigned).toHaveBeenCalledWith(
+      "job-new",
+      expect.any(String)
+    );
+  });
+
+  it("tells the client when the electrician completes the work", async () => {
+    signInAs("ELECTRICIAN", ELEC_USER_ID);
+    prismaMock.job.findUnique.mockResolvedValue({
+      id: "job-1",
+      status: "IN_PROGRESS",
+      faultId: "fault-1",
+      clientId: CLIENT_ID,
+      electrician: { id: ELEC_PROFILE_ID, userId: ELEC_USER_ID },
+    });
+    prismaMock.$transaction.mockResolvedValue({ id: "job-1", status: "COMPLETED" });
+
+    await actions.updateJobStatus("job-1", "COMPLETED");
+
+    scheduled.forEach((fn) => fn());
+    expect(notifyMock.notifyJobStatusChanged).toHaveBeenCalledWith(
+      "job-1",
+      "COMPLETED",
+      expect.any(String)
+    );
+  });
+
+  it("stays quiet when a job is cancelled", async () => {
+    signInAs("ELECTRICIAN", ELEC_USER_ID);
+    prismaMock.job.findUnique.mockResolvedValue({
+      id: "job-1",
+      status: "ACCEPTED",
+      faultId: "fault-1",
+      clientId: CLIENT_ID,
+      electrician: { id: ELEC_PROFILE_ID, userId: ELEC_USER_ID },
+    });
+    prismaMock.$transaction.mockResolvedValue({ id: "job-1", status: "CANCELLED" });
+
+    await actions.updateJobStatus("job-1", "CANCELLED");
+
+    expect(scheduled).toHaveLength(0);
+    expect(notifyMock.notifyJobStatusChanged).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet when the status did not actually change", async () => {
+    signInAs("ELECTRICIAN", ELEC_USER_ID);
+    prismaMock.job.findUnique.mockResolvedValue({
+      id: "job-1",
+      status: "IN_PROGRESS",
+      faultId: "fault-1",
+      clientId: CLIENT_ID,
+      electrician: { id: ELEC_PROFILE_ID, userId: ELEC_USER_ID },
+    });
+
+    await actions.updateJobStatus("job-1", "IN_PROGRESS");
+
+    expect(scheduled).toHaveLength(0);
   });
 });

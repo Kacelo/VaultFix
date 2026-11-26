@@ -60,6 +60,19 @@ Ask your developer to confirm all four:
    people to expect.
 4. **Google sign-in is configured** if you want the "Continue with Google" button to
    work. Without it, that button fails and everyone must use email and password.
+5. **Email sending is configured.** FaultFx sends two kinds of mail, and they travel
+   by different routes:
+   - **Password resets** come from Supabase itself. They work as soon as item 2 is
+     right; there is nothing else to set up.
+   - **Job notifications** — telling an electrician they have a call-out — go
+     through Resend, which needs two environment variables on Vercel:
+     `RESEND_API_KEY` (from resend.com) and `EMAIL_FROM`, e.g.
+     `FaultFx <noreply@yourdomain.com>`.
+
+   **The domain in `EMAIL_FROM` must be verified in Resend.** Until it is, Resend
+   delivers only to the address that owns the Resend account, so your electricians
+   will receive nothing. If `RESEND_API_KEY` is not set at all, FaultFx writes the
+   message to the logs and carries on — nothing breaks, but nobody is told.
 
 ---
 
@@ -88,10 +101,18 @@ This is the same for you, for your customers' staff, and for electricians.
 
 To sign in afterwards: **Log in** (top right), or `/login`.
 
-> **⚠ There is no working "Forgot password" link.** The link exists on the sign-in
-> page but leads to a page that does not exist yet. If someone forgets their
-> password today, the only way back in is for a developer to reset it from the
-> Supabase dashboard. Tell people to save their password somewhere.
+### If someone forgets their password
+
+1. On the sign-in page, click **Forgot password?**
+2. Enter the email address and click **Send reset link**.
+3. The screen says to check your email. It says that whether or not an account
+   exists for the address — deliberately, so nobody can use the form to discover
+   who has an account.
+4. The emailed link opens **Choose a new password**. Type it twice and click
+   **Save new password**. They are signed in straight away.
+
+The link expires after a short while and works only once. If it has gone stale,
+request another.
 
 ---
 
@@ -322,6 +343,10 @@ your **Awaiting verification** queue first (Part 10).
 
 Once assigned, the fault shows as `assigned` and the job appears under **Recent jobs**.
 
+**The electrician is emailed automatically** the moment you confirm — with the
+location, priority, reference number and the fault description. They still have to
+open their dashboard to accept it, so the email is a prompt, not a handover.
+
 ---
 
 ## Part 10 — The electrician's side
@@ -382,6 +407,10 @@ the fault, and it becomes assignable again.
 **Completed and cancelled are final.** Neither can be reopened. If work turns out to
 be unfinished, the fault has to be reported again.
 
+**The client is emailed** at each of those three forward steps — accepted, started,
+completed — so they are not left refreshing a dashboard. Cancellations are not
+emailed; tell the client yourself.
+
 ---
 
 ## Part 11 — Receipts and certificates
@@ -411,6 +440,8 @@ verifications — live under **Certifications**. An electrician issues a COC wit
 | "That sign-in link is incomplete or has already been used" | The link was already used, or redirect URLs are misconfigured | Request a new one; if it keeps happening, see Part 0 item 2 |
 | My reports have disappeared | The Personal / organisation switch | Switch back to the organisation (Part 7) |
 | A QR code leads nowhere | It was generated with the wrong Base URL, or the room was deleted | Regenerate it with the live address and reprint |
+| A password reset email never arrived | Check the spam folder first. Supabase rate-limits these, so a burst of requests gets throttled | Wait a few minutes and try once more; if nothing ever arrives, see Part 0 item 2 |
+| Electricians are not getting assignment emails | `RESEND_API_KEY` is unset, or the sending domain is not verified in Resend | See Part 0 item 5. Until the domain is verified, only your own address receives mail |
 
 **Before escalating anything to your developer, check two things:** which email
 address you are signed in as, and whether the context switch is on Personal or the
@@ -422,12 +453,13 @@ organisation. Between them those explain most of what looks like a broken system
 
 Worth knowing before you promise any of it to a customer:
 
-- **Nobody is notified of anything.** There are no emails, no SMS, no push alerts.
-  A fault sits in the dashboard until someone looks. Electricians will not know they
-  have been assigned unless you phone them. If reports need to be acted on quickly,
-  somebody has to be checking the dashboard, or you need to tell people yourself.
-- **There is no password reset.** The link on the sign-in page goes to a page that
-  does not exist. Resets go through your developer.
+- **Only job activity sends email.** The electrician is emailed when a fault is
+  assigned to them, and the client when that job is accepted, started or completed.
+  Nothing else notifies anybody: an electrician waiting on NTA verification is not
+  told when you approve them, an unsigned receipt sits unsigned in silence, a
+  cancelled job is not announced, and a newly reported fault does not alert you.
+  Those still need somebody watching the dashboard.
+- **There is no SMS and no push notification.** Email only.
 - **The Terms of Service and Privacy Policy links do not work.** They are shown
   during registration and both lead to missing pages.
 - **NTA numbers are not checked automatically.** Verification is you, reading the
@@ -452,6 +484,7 @@ Worth knowing before you promise any of it to a customer:
 6. Print the rest and mount them.
 7. Have the customer's staff register (Part 1), and have the owner add them (Part 6).
 8. Walk one fault all the way through yourself — report it, assign it, complete it —
-   before you hand the system over.
+   before you hand the system over. Check that the assignment email actually arrived;
+   that is the step most likely to be silently misconfigured.
 
 That last step takes twenty minutes and is worth every one of them.
