@@ -41,7 +41,11 @@ export function AssignFaultButton({ faultId }: { faultId: string }) {
     try {
       const list = await listAssignableElectricians();
       setOptions(list);
-      setChosen(list[0]?.id ?? "");
+      // Deliberately no default selection. Pre-selecting the first name meant
+      // Confirm was armed before anyone had chosen, so a stray click sent an
+      // electrician to a call-out nobody picked. An empty value keeps Confirm
+      // disabled until the choice is explicit.
+      setChosen("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load electricians.");
       setOptions([]);
@@ -82,10 +86,26 @@ export function AssignFaultButton({ faultId }: { faultId: string }) {
         ) : (
           <select
             aria-label="Electrician"
-            className="input h-8 max-w-[220px] text-xs"
+            className="input"
+            /* `.input` is unlayered CSS, so it outranks every Tailwind
+               utility — `text-xs` and `max-w-*` were silently discarded while
+               `h-8` applied, squeezing 15px text into a 32px box with 12px of
+               vertical padding and clipping the name to nothing. Inline styles
+               beat an unlayered class, so the properties .input already sets
+               are overridden here rather than by a utility that cannot win. */
+            style={{
+              width: 300,
+              height: 34,
+              padding: "0 0.75rem",
+              fontSize: "0.875rem",
+              cursor: "pointer",
+            }}
             value={chosen}
             onChange={(e) => setChosen(e.target.value)}
           >
+            <option value="" disabled>
+              Choose an electrician…
+            </option>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.user.name}
@@ -96,9 +116,10 @@ export function AssignFaultButton({ faultId }: { faultId: string }) {
           </select>
         )}
 
+        {/* Default size (32px) rather than sm (28px), so the row's controls
+            sit level with the 34px select instead of floating inside it. */}
         <Button
           variant="ghost"
-          size="sm"
           disabled={pending}
           onClick={() => {
             setOpen(false);
@@ -109,7 +130,7 @@ export function AssignFaultButton({ faultId }: { faultId: string }) {
         </Button>
 
         {options !== null && options.length > 0 && (
-          <Button size="sm" onClick={assign} disabled={pending || !chosen}>
+          <Button onClick={assign} disabled={pending || !chosen}>
             {pending ? "Assigning…" : "Confirm"}
           </Button>
         )}
