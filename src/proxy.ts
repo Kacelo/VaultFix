@@ -37,7 +37,9 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const protectedPaths = ["/dashboard", "/admin"];
+  // /update-password is reached from a recovery link, which grants a session
+  // before the page loads; without one there is nothing to update.
+  const protectedPaths = ["/dashboard", "/admin", "/update-password"];
 
   if (protectedPaths.some((p) => pathname.startsWith(p)) && !user) {
     const redirectUrl = request.nextUrl.clone();

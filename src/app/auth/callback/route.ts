@@ -11,10 +11,25 @@ import { ensureCurrentUserProfile } from "@/lib/supabase/actions";
  * an account that could not do anything — and the dashboard asking a signed-in
  * user to sign in.
  */
+/**
+ * Where the callback is allowed to send someone afterwards.
+ *
+ * `redirectTo` arrives in a URL anybody can craft and send, so it is treated
+ * as untrusted. Only a path on this site is accepted: it must begin with a
+ * single "/" (a leading "//" or "/\\" is read by browsers as another origin)
+ * and carry no scheme. Anything else falls back to the dashboard.
+ */
+function safeRedirect(value: string | null): string {
+  if (!value) return "/dashboard";
+  if (!value.startsWith("/")) return "/dashboard";
+  if (value.startsWith("//") || value.startsWith("/\\")) return "/dashboard";
+  return value;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("redirectTo") ?? "/dashboard";
+  const next = safeRedirect(searchParams.get("redirectTo"));
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing-code`);
