@@ -12,8 +12,21 @@
  * and the caller gets a boolean it is free to ignore.
  */
 
-/** Resend's shared test sender, which only ever delivers to the account owner. */
-const FALLBACK_FROM = "FaultFx <onboarding@resend.dev>";
+/**
+ * Sender used when `EMAIL_FROM` is unset.
+ *
+ * faultfx.com is verified in Resend, so this is a real, deliverable address
+ * rather than Resend's `onboarding@resend.dev` test sender — which only ever
+ * delivers to the account owner. The difference matters because a missing
+ * environment variable on Vercel has already cost this project a week once:
+ * with a verified domain as the default, that mistake degrades to "sent from
+ * the right address anyway" instead of "every electrician silently gets
+ * nothing".
+ */
+const FALLBACK_FROM = "FaultFx <noreply@faultfx.com>";
+
+/** Where links in emails point when nothing else says otherwise. */
+const PRODUCTION_URL = "https://faultfx.com";
 
 /** Long enough for a slow API, short enough not to pin the serverless invocation. */
 const TIMEOUT_MS = 8000;
@@ -90,11 +103,16 @@ export async function sendEmail(email: OutgoingEmail): Promise<boolean> {
  * Prefers the configured app URL over the request's own host, because a
  * notification sent from a preview deployment should still link somewhere a
  * recipient can actually use.
+ *
+ * The last resort is the production URL rather than an empty string: an empty
+ * base turns every link in the email into a bare path like `/dashboard`, which
+ * is dead in a mail client. A link to production is wrong only on an
+ * unconfigured preview deploy, and is still clickable there.
  */
 export function appUrl(requestOrigin?: string): string {
   return (
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
     requestOrigin?.replace(/\/+$/, "") ||
-    ""
+    PRODUCTION_URL
   );
 }

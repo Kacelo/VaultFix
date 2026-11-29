@@ -1203,7 +1203,14 @@ export async function createLocation(input: {
   organisationId?: string | null;
 }) {
   await requireRole(["ADMIN"]);
-  const origin = await originUrl();
+
+  // Deliberately NOT the raw request origin. A qrUrl is stamped once and then
+  // printed onto a physical sticker, so a room created while the admin happened
+  // to be on a preview deployment would put `vault-fix-xxxx.vercel.app` on a
+  // wall permanently — and preview URLs sit behind Vercel's Deployment
+  // Protection, so scanning one asks a tenant to log in to Vercel.
+  // NEXT_PUBLIC_APP_URL wins over the request host for exactly this reason.
+  const origin = appUrl(await originUrl());
 
   // qrUrl embeds the generated id, so the row is created then stamped — in one
   // transaction, so a location never lingers without a scannable URL.
