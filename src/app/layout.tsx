@@ -32,12 +32,12 @@ export const metadata: Metadata = {
     title: "FaultFx | Namibia's Trusted Electrician Hub",
     description:
       "The smart platform for verified electricians and clients to connect, report faults, and manage compliance.",
-    url: "https://faultfix.com.na",
+    url: "https://faultfx.com",
     siteName: "FaultFx",
     locale: "en_NA",
     type: "website",
   },
-  metadataBase: new URL("https://faultfix.com.na"),
+  metadataBase: new URL("https://faultfx.com"),
 };
 
 export default function RootLayout({
