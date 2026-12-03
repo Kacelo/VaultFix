@@ -39,7 +39,21 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    return NextResponse.redirect(`${origin}/login?error=google-sign-in-failed`);
+    // This route is the landing point for THREE flows — Google, magic link and
+    // the signup/recovery confirmation emails — so the failure is deliberately
+    // not described as a Google one. It used to be, which sent anyone debugging
+    // a broken confirmation email looking at OAuth configuration.
+    //
+    // The reason is logged because it is the only place it exists: the redirect
+    // below cannot carry it (it would be shown to the user and put in their
+    // browser history), and `exchangeCodeForSession` is where PKCE fails when
+    // the verifier cookie is missing — the single most common cause, and one
+    // that is indistinguishable from the others without this line.
+    console.error(
+      `[auth] code exchange failed: ${error.message} ` +
+        `(status ${error.status ?? "?"}, code ${error.code ?? "?"})`
+    );
+    return NextResponse.redirect(`${origin}/login?error=exchange-failed`);
   }
 
   try {

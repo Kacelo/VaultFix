@@ -52,7 +52,20 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  /**
+   * `/auth` is excluded deliberately.
+   *
+   * The proxy calls `getUser()` on every matched request, and @supabase/ssr
+   * writes cookies as a side effect of that call. On /auth/callback there is
+   * no session yet — only the short-lived PKCE verifier cookie that
+   * `exchangeCodeForSession` is about to need — so letting the proxy touch
+   * that request risks rewriting the one cookie the exchange depends on.
+   *
+   * Nothing under /auth needs the proxy anyway: the callback is a public
+   * landing point whose whole job is to create the session the proxy would
+   * otherwise be refreshing.
+   */
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!auth|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
