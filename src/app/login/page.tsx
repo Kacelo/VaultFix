@@ -11,6 +11,12 @@ import { signInWithGoogle, signInWithPassword } from "@/lib/supabase/actions";
  */
 const REDIRECT_ERRORS: Record<string, string> = {
   "google-sign-in-failed": "Google sign-in didn't complete. Please try again.",
+  // Raised by /auth/callback for any failed code exchange, whichever flow sent
+  // the person there. "Open it in the same browser" is the actionable part:
+  // the PKCE verifier is a cookie, so a link opened on another device or in a
+  // different browser cannot complete, and that is the usual cause.
+  "exchange-failed":
+    "That link couldn't be completed. Open it in the same browser you started in, or request a new one.",
   "email-sign-in-failed": "We couldn't send that sign-in link. Check the address and try again.",
   "missing-code": "That sign-in link is incomplete or has already been used. Request a new one.",
   "profile-setup-failed":
