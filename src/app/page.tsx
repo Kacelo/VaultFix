@@ -59,7 +59,7 @@ const steps = [
   {
     step: "01",
     title: "Scan or Visit",
-    desc: "Scan a QR code on-site or visit faultfix.com.na on any device.",
+    desc: "Scan a QR code on-site or visit faultfx.com on any device.",
   },
   {
     step: "02",

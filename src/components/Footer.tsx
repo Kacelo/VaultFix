@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 
+/**
+ * Every href here must resolve to a real route.
+ *
+ * This footer renders on every page, so a link to a page that does not exist
+ * is a 404 on the whole site, not just one screen. /pricing, /about, /reviews
+ * and /contact were listed here before any of them were built; they are out
+ * until they exist. Add a link when the page ships, not before.
+ */
 const footerLinks = {
   Platform: [
     { href: "/technicians", label: "Find Electricians" },
     { href: "/fault-log", label: "Report a Fault" },
     { href: "/certs", label: "Certifications" },
-    { href: "/pricing", label: "Pricing" },
   ],
   Resources: [
-    { href: "/about", label: "About FaultFx" },
     { href: "/admin/qr-codes", label: "QR Code Generator" },
     { href: "/receipts", label: "Digital Receipts" },
-    { href: "/reviews", label: "Reviews" },
   ],
   Legal: [
     { href: "/privacy", label: "Privacy Policy" },
     { href: "/terms", label: "Terms of Service" },
-    { href: "/contact", label: "Contact Us" },
   ],
 };
 
