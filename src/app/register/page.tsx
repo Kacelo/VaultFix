@@ -14,7 +14,9 @@ function RegisterForm() {
   const [role, setRole] = useState<Role>("client");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [confirmationSent, setConfirmationSent] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false)
+  /** Set when signUp reports the address already belongs to an account. */
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
 
   // Step 1 fields
   const [name, setName] = useState("");
@@ -64,6 +66,23 @@ function RegisterForm() {
       return;
     }
 
+    // An email that already has an account does NOT come back as an error.
+    // Supabase answers a duplicate signup with a success containing an
+    // obfuscated user and an empty `identities` array, deliberately, so that
+    // this form cannot be used to discover who has an account.
+    //
+    // Without this check that placeholder is treated as a real new user and
+    // handed to `syncUserProfile`, which throws — and a thrown server action
+    // is masked in production, so the person trying to register sees "An error
+    // occurred in the Server Components render" instead of being told the one
+    // thing they need to know. Forgetting you already signed up is the single
+    // most ordinary thing a user can do here.
+    if (data.user.identities?.length === 0) {
+      setLoading(false);
+      setAlreadyRegistered(true);
+      return;
+    }
+
     try {
       await syncUserProfile({
         userId: data.user.id,
@@ -101,6 +120,76 @@ function RegisterForm() {
     role === "electrician"
       ? ["Basic Info", "Your Trade", "Confirm"]
       : ["Basic Info", "Confirm"];
+
+  if (alreadyRegistered) {
+    return (
+      <div
+        style={{
+          minHeight: "calc(100dvh - 68px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "2rem 1.5rem",
+          background: "var(--grad-hero)",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "var(--grad-glow)",
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          className="glass animate-fade-up"
+          style={{
+            width: "100%",
+            maxWidth: 440,
+            padding: "2.5rem 2rem",
+            position: "relative",
+            textAlign: "center",
+          }}
+        >
+          <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>👋</div>
+          <h1
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "1.5rem",
+              fontWeight: 800,
+              marginBottom: "0.75rem",
+            }}
+          >
+            You already have an account
+          </h1>
+          <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
+            <strong style={{ color: "var(--text)" }}>{email}</strong> is already
+            registered with FaultFx. Sign in instead — or reset your password if
+            you cannot remember it.
+          </p>
+          <div
+            style={{
+              display: "flex",
+              gap: "0.75rem",
+              justifyContent: "center",
+              marginTop: "1.75rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <Link href="/login" className="btn-primary">
+              Sign in
+            </Link>
+            <Link href="/forgot-password" className="btn-outline">
+              Reset password
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (confirmationSent) {
     return (
