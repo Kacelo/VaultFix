@@ -483,7 +483,11 @@ select.input option[value=""] {
  * several times wider than itself, with nothing to say there is more to the
  * right.
  *
- * Below 640px each row is re-laid-out as a card: the header row is hidden and
+ * The breakpoint is 768px, not 640px. Measured at a 700px viewport the widest
+ * dashboard table lays out at 921px — so a tablet in portrait, or a half-screen
+ * window, got the clipped table with no scroll affordance just as a phone did.
+ *
+ * Below 768px each row is re-laid-out as a card: the header row is hidden and
  * every cell carries its own label, taken from `data-label` on the cell. A
  * cell with NO `data-label` is the card's title — that is the descriptive
  * column, which reads better as a heading than as "Fault: ...".
@@ -496,7 +500,7 @@ select.input option[value=""] {
  * which is the only reason `white-space: normal` here can override the
  * `whitespace-nowrap` utility on the cell without `!important`.
  */
-@media (max-width: 639.98px) {
+@media (max-width: 767.98px) {
   [data-slot="table-container"] {
     overflow-x: visible;
   }
