@@ -212,10 +212,10 @@ async function ClientDashboard() {
                     <TableCell className="font-medium">
                       {r.job.fault.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Receipt" className="text-muted-foreground">
                       {r.ref} · issued {formatDate(r.issuedAt)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Amount" className="text-right">
                       <Money amount={r.totalAmount} />
                     </TableCell>
                   </TableRow>
@@ -251,18 +251,18 @@ async function ClientDashboard() {
                     <TableCell className="font-medium">
                       {f.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Where" className="text-muted-foreground">
                       {f.location
                         ? `${f.location.building} · ${f.location.room}`
                         : "No location"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Status">
                       <StatusBadge value={f.status} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Priority">
                       <PriorityBadge value={f.priority} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Action" className="text-right">
                       {/* A cancelled job leaves the fault assignable again, so
                           only a live one means it is already someone's. */}
                       {f.jobs.some((j) => j.status !== "CANCELLED") ? (
@@ -307,10 +307,10 @@ async function ClientDashboard() {
                     <TableCell className="font-medium">
                       {j.fault.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Electrician" className="text-muted-foreground">
                       {j.electrician.user.name}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Status" className="text-right">
                       <StatusBadge value={j.status} />
                     </TableCell>
                   </TableRow>
@@ -408,16 +408,16 @@ async function ElectricianDashboard() {
                     <TableCell className="font-medium">
                       {j.fault.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Client" className="text-muted-foreground">
                       {j.client.name}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Raised" className="text-muted-foreground">
                       {formatDate(j.createdAt)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Status">
                       <StatusBadge value={j.status} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Action" className="text-right">
                       <JobStatusButtons jobId={j.id} status={j.status} />
                     </TableCell>
                   </TableRow>
@@ -439,10 +439,10 @@ async function ElectricianDashboard() {
                     <TableCell className="font-medium">
                       {r.job.fault.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Receipt" className="text-muted-foreground">
                       {r.ref} · issued {formatDate(r.issuedAt)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Amount" className="text-right">
                       <Money amount={r.totalAmount} />
                     </TableCell>
                   </TableRow>
@@ -507,7 +507,7 @@ async function AdminDashboard() {
                 {organisations.map((org) => (
                   <TableRow key={org.id}>
                     <TableCell className="font-medium">{org.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Rooms" className="text-muted-foreground">
                       {org._count.locations === 0 ? (
                         <span className="text-[var(--amber-400)]">
                           no rooms yet
@@ -516,7 +516,7 @@ async function AdminDashboard() {
                         org._count.locations
                       )}
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
+                    <TableCell data-label="People" className="text-right text-muted-foreground">
                       {org._count.memberships}
                     </TableCell>
                   </TableRow>
@@ -552,7 +552,7 @@ async function AdminDashboard() {
                         {p.user.email}
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="NTA UID" className="text-muted-foreground">
                       {p.ntaUid}
                       {p.wiremanLicense && (
                         <div className="text-xs">
@@ -560,10 +560,10 @@ async function AdminDashboard() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Submitted" className="text-muted-foreground">
                       {formatDate(p.updatedAt)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Action" className="text-right">
                       <VerifyButtons
                         profileId={p.id}
                         hasLicence={Boolean(p.wiremanLicense)}
@@ -597,18 +597,18 @@ async function AdminDashboard() {
                     <TableCell className="font-medium">
                       {f.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Where" className="text-muted-foreground">
                       {f.location
                         ? `${f.location.building} · ${f.location.room}`
                         : "No location"}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Logged" className="text-muted-foreground">
                       {formatDate(f.createdAt)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Priority">
                       <PriorityBadge value={f.priority} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Action" className="text-right">
                       <AssignFaultButton faultId={f.id} />
                     </TableCell>
                   </TableRow>
@@ -637,13 +637,13 @@ async function AdminDashboard() {
                     <TableCell className="font-medium">
                       {j.fault.description}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Client" className="text-muted-foreground">
                       {j.client.name}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Electrician" className="text-muted-foreground">
                       {j.electrician.user.name}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Status" className="text-right">
                       <StatusBadge value={j.status} />
                     </TableCell>
                   </TableRow>
