@@ -328,6 +328,7 @@ role gate.
 | `SUPABASE_SERVICE_ROLE_KEY` | runtime | **Registration fails without it** — `syncUserProfile` verifies the auth user via the admin API |
 | `RESEND_API_KEY` | runtime | Job notification email. Absent, `sendEmail` logs the message instead of sending it and the request succeeds — so its absence is silent by design. |
 | `EMAIL_FROM` | runtime | Defaults to `FaultFx <noreply@faultfx.com>`. `faultfx.com` is verified in Resend, so the default is deliverable; set this only to send as a different address on that domain. Sending from an unverified domain is rejected by Resend. |
+| `FAULT_ALERT_EMAIL` | runtime | One address copied on every fault logged, on top of the owning organisation's OWNERs and MANAGERs. Deliberately a single address, not the ADMIN role: admins are granted for many reasons and mailing the role would widen silently as they are added. Unset means nobody is copied. |
 
 The three `NEXT_PUBLIC_*` variables are substituted at build time. If they are
 missing the build *succeeds* and the app breaks in the browser, which is a far

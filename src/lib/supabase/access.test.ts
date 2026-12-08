@@ -55,6 +55,7 @@ vi.mock("next/server", () => ({
 
 /** Stubbed wholesale: what matters is that the right one was scheduled. */
 const notifyMock = {
+  notifyFaultLogged: vi.fn(),
   notifyJobAssigned: vi.fn(),
   notifyJobStatusChanged: vi.fn(),
 };
@@ -487,6 +488,26 @@ describe("createFaultReport organisation stamping", () => {
       organisationId: ORG_ID,
       reporterId: null,
     });
+  });
+
+  it("schedules the fault-logged notification, after the response", async () => {
+    signOut();
+    prismaMock.location.findUnique.mockResolvedValue({ organisationId: ORG_ID });
+    prismaMock.faultReport.create.mockResolvedValue({ id: "f1" });
+
+    await actions.createFaultReport({ description: "Dead socket", locationId: "loc-1" });
+
+    // Scheduled, not sent: reporting a fault must not wait on a mail provider.
+    // This path is reachable by an anonymous visitor scanning a sticker, so a
+    // slow send must never cost the report itself.
+    expect(notifyMock.notifyFaultLogged).not.toHaveBeenCalled();
+    expect(scheduled).toHaveLength(1);
+
+    scheduled.forEach((fn) => fn());
+    expect(notifyMock.notifyFaultLogged).toHaveBeenCalledWith(
+      "f1",
+      expect.any(String)
+    );
   });
 
   it("falls back to the reporter's context when the building is unowned", async () => {
