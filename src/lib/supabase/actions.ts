@@ -7,7 +7,11 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { appUrl } from "@/lib/email/send";
-import { notifyJobAssigned, notifyJobStatusChanged } from "@/lib/email/notify";
+import {
+  notifyFaultLogged,
+  notifyJobAssigned,
+  notifyJobStatusChanged,
+} from "@/lib/email/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { prisma } from "../prisma";
 import type {
@@ -1390,6 +1394,22 @@ export async function createFaultReport(input: {
       photoUrls: input.photoUrls ?? [],
     },
   });
+
+  /**
+   * Tell the people who can act on it.
+   *
+   * In `after()` for the same reason as the job notifications: reporting a
+   * fault must not wait on a mail provider, and must not fail because of one.
+   * That matters more here than anywhere else in the app — this path is
+   * reachable by an anonymous visitor scanning a sticker on a wall, possibly
+   * standing next to the fault, and a timeout would lose the report entirely.
+   *
+   * The origin is resolved out here rather than inside the callback because
+   * request APIs are not guaranteed to still be reachable once the response
+   * has been sent.
+   */
+  const reportOrigin = appUrl(await originUrl());
+  after(() => notifyFaultLogged(report.id, reportOrigin));
 
   revalidatePath("/fault-log");
   return report;

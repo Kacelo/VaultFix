@@ -208,3 +208,78 @@ export function jobStatusEmail(
     ].join("\n"),
   };
 }
+
+export type FaultLoggedInput = {
+  /** First name is used in the greeting; the full name is never shown. */
+  recipientName: string;
+  faultRef: string;
+  faultDescription: string;
+  where: string | null;
+  priority: string;
+  /** Who reported it. Anonymous QR scans have no account, hence the fallback. */
+  reportedBy: string;
+  /** The owning organisation, or null for a personal or unowned report. */
+  organisationName: string | null;
+  dashboardUrl: string;
+};
+
+/**
+ * Tells an organisation's owners and managers that a fault has been logged
+ * against one of their buildings.
+ *
+ * Unlike the job emails this one goes to several people at once, so it is
+ * written to make sense to a reader who did not report the fault and may not
+ * know who did — the reporter is named in the body rather than assumed.
+ */
+export function faultLoggedEmail(
+  to: string,
+  input: FaultLoggedInput
+): OutgoingEmail {
+  const where = input.where ?? "Location not specified";
+  const firstName = input.recipientName.split(" ")[0];
+  const org = input.organisationName;
+
+  return {
+    // Priority leads, as in jobAssignedEmail: it is what decides whether this
+    // is read now or after lunch.
+    subject: `${input.priority} fault logged — ${where} (${input.faultRef})`,
+    to,
+    html: layout({
+      heading: "A fault has been logged",
+      paragraphs: [
+        org
+          ? `Hi ${escapeHtml(firstName)}, a new fault has been reported at ${escapeHtml(org)}.`
+          : `Hi ${escapeHtml(firstName)}, a new fault has been reported.`,
+        `<strong>Where:</strong> ${escapeHtml(where)}<br>
+         <strong>Priority:</strong> ${escapeHtml(input.priority)}<br>
+         <strong>Reference:</strong> ${escapeHtml(input.faultRef)}<br>
+         <strong>Reported by:</strong> ${escapeHtml(input.reportedBy)}`,
+        `<strong>The fault:</strong><br>${escapeHtml(input.faultDescription)}`,
+      ],
+      cta: { label: "Open your dashboard", url: input.dashboardUrl },
+      footnote:
+        "Assign an electrician from your dashboard to get this picked up.",
+    }),
+    text: [
+      `A fault has been logged.`,
+      ``,
+      org
+        ? `Hi ${firstName}, a new fault has been reported at ${org}.`
+        : `Hi ${firstName}, a new fault has been reported.`,
+      ``,
+      `Where:        ${where}`,
+      `Priority:     ${input.priority}`,
+      `Reference:    ${input.faultRef}`,
+      `Reported by:  ${input.reportedBy}`,
+      ``,
+      `The fault:`,
+      input.faultDescription,
+      ``,
+      `Open your dashboard: ${input.dashboardUrl}`,
+      ``,
+      `Assign an electrician from your dashboard to get this picked up.`,
+      ``,
+      `FaultFx — electrical fault reporting and dispatch, Namibia.`,
+    ].join("\n"),
+  };
+}
