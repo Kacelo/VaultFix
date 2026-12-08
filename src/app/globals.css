@@ -474,3 +474,93 @@ select.input option[value=""] {
     @apply font-sans;
   }
 }
+/* ── Tables become cards on a phone ──────────────────────────────────────────
+ *
+ * The shadcn primitive is a real <table> with `whitespace-nowrap` on every
+ * cell inside an `overflow-x-auto` container. On a desktop that is right. On a
+ * phone it means a fault description — free text, often a full sentence —
+ * forces one very wide row, so the screen becomes a narrow window onto a table
+ * several times wider than itself, with nothing to say there is more to the
+ * right.
+ *
+ * The breakpoint is 768px, not 640px. Measured at a 700px viewport the widest
+ * dashboard table lays out at 921px — so a tablet in portrait, or a half-screen
+ * window, got the clipped table with no scroll affordance just as a phone did.
+ *
+ * Below 768px each row is re-laid-out as a card: the header row is hidden and
+ * every cell carries its own label, taken from `data-label` on the cell. A
+ * cell with NO `data-label` is the card's title — that is the descriptive
+ * column, which reads better as a heading than as "Fault: ...".
+ *
+ * Written against the `data-slot` attributes the primitive already sets, so
+ * `components/ui/table.tsx` stays untouched and regenerable.
+ *
+ * This is deliberately UNLAYERED. Tailwind's utilities live in a cascade
+ * layer, and unlayered CSS beats a layered rule regardless of specificity —
+ * which is the only reason `white-space: normal` here can override the
+ * `whitespace-nowrap` utility on the cell without `!important`.
+ */
+@media (max-width: 767.98px) {
+  [data-slot="table-container"] {
+    overflow-x: visible;
+  }
+
+  [data-slot="table"],
+  [data-slot="table-body"],
+  [data-slot="table-footer"] {
+    display: block;
+  }
+
+  /* The labels live on the cells now. */
+  [data-slot="table-header"] {
+    display: none;
+  }
+
+  [data-slot="table-row"] {
+    display: block;
+    padding: 0.875rem 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-muted);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  [data-slot="table-row"]:last-child {
+    margin-bottom: 0;
+  }
+
+  [data-slot="table-cell"] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    white-space: normal;
+  }
+
+  [data-slot="table-cell"]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  /* No label = the descriptive column. It reads as the card's title. */
+  [data-slot="table-cell"]:not([data-label]) {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  [data-slot="table-cell"]:not([data-label])::before {
+    content: none;
+  }
+
+  /* An action cell is a control, not a value: give the button the room it
+   * needs rather than squeezing it against the right edge. */
+  [data-slot="table-cell"][data-label="Action"] {
+    padding-top: 0.6rem;
+  }
+}
