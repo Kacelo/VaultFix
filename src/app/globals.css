@@ -257,6 +257,59 @@
   background: rgba(20,184,166,0.05);
 }
 
+/* Native <select> needs more than .input gives a text field.
+ *
+ * .input's background is rgba(255,255,255,0.05) — translucent, which is fine
+ * for a text box painted over a known surface, but wrong for a <select>: the
+ * browser paints the open option list on its OWN surface, so 5% white
+ * composites against the platform default rather than the page, and the
+ * near-white --text ends up on near-white. The closed control had no chevron
+ * either, so nothing distinguished a dropdown from a text input.
+ *
+ * Fixed with an opaque background, explicitly painted options, and a chevron
+ * to replace the native arrow that `appearance: none` removes.
+ *
+ * Every background property is restated in :focus. `.input:focus` uses the
+ * `background` SHORTHAND, which resets image, repeat, position and size — and
+ * it outranks the plain `select.input` rule on those properties, so without
+ * restating them the chevron vanishes and tiles the moment the field is
+ * focused.
+ */
+select.input {
+  --select-chevron: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 0.7rem auto;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+select.input:hover { background-color: var(--surface-2); }
+select.input:focus {
+  border-color: var(--teal-500);
+  background-color: var(--surface-2);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 0.7rem auto;
+}
+/* The popup list. Opaque on purpose — see above. Safari ignores these, but it
+ * paints its own opaque list, so it was never part of the problem. */
+select.input option {
+  background-color: var(--bg-elevated);
+  color: var(--text);
+}
+select.input option:checked {
+  background-color: var(--surface-2);
+}
+/* A disabled first option is the "choose one" prompt, not a choice. */
+select.input option[value=""] {
+  color: var(--text-subtle);
+}
+
 /* Label */
 .label {
   display: block;
