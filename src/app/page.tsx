@@ -1,6 +1,19 @@
-"use client";
-
 import Link from "next/link";
+import { getLandingStats } from "@/lib/stats";
+
+/**
+ * Re-counted once a week, not per request.
+ *
+ * This must stay a literal: "the revalidate value needs to be statically
+ * analyzable. For example `revalidate = 600` is valid, but `revalidate = 60 *
+ * 10` is not." So 604800 rather than the 60 * 60 * 24 * 7 that would say what
+ * it means. It is seven days.
+ *
+ * The page had `"use client"` for no reason — no hooks, no handlers, no state
+ * in 486 lines — which is what stopped it reading its own numbers. Removing it
+ * also takes the whole landing page out of the client bundle.
+ */
+export const revalidate = 604800;
 
 
 const features = [
@@ -48,13 +61,6 @@ const features = [
   },
 ];
 
-const stats = [
-  { value: "500+", label: "Verified Electricians" },
-  { value: "2,400+", label: "Faults Resolved" },
-  { value: "180+", label: "COCs Generated" },
-  { value: "98%", label: "Client Satisfaction" },
-];
-
 const steps = [
   {
     step: "01",
@@ -78,7 +84,9 @@ const steps = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const stats = await getLandingStats();
+
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────── */}
@@ -222,43 +230,45 @@ export default function HomePage() {
       </section>
 
       {/* ── Stats Bar ────────────────────────────────────────── */}
-      <section
-        style={{
-          background: "var(--bg-elevated)",
-          borderTop: "1px solid var(--border-muted)",
-          borderBottom: "1px solid var(--border-muted)",
-          padding: "2rem 1.5rem",
-        }}
-      >
-        <div className="container">
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-              gap: "1.5rem",
-              textAlign: "center",
-            }}
-          >
-            {stats.map((stat) => (
-              <div key={stat.label}>
-                <div
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "2.25rem",
-                    fontWeight: 800,
-                    color: "var(--teal-400)",
-                    lineHeight: 1,
-                    marginBottom: "0.375rem",
-                  }}
-                >
-                  {stat.value}
+      {stats.length > 0 && (
+        <section
+          style={{
+            background: "var(--bg-elevated)",
+            borderTop: "1px solid var(--border-muted)",
+            borderBottom: "1px solid var(--border-muted)",
+            padding: "2rem 1.5rem",
+          }}
+        >
+          <div className="container">
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                gap: "1.5rem",
+                textAlign: "center",
+              }}
+            >
+              {stats.map((stat) => (
+                <div key={stat.label}>
+                  <div
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "2.25rem",
+                      fontWeight: 800,
+                      color: "var(--teal-400)",
+                      lineHeight: 1,
+                      marginBottom: "0.375rem",
+                    }}
+                  >
+                    {stat.value}
+                  </div>
+                  <div style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>{stat.label}</div>
                 </div>
-                <div style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>{stat.label}</div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── Features ─────────────────────────────────────────── */}
       <section className="section" id="features">
@@ -283,22 +293,20 @@ export default function HomePage() {
             {features.map((f, i) => (
               <div
                 key={f.title}
-                className="glass"
-                style={{
-                  padding: "1.75rem",
-                  transition: "transform 0.25s, box-shadow 0.25s",
-                  cursor: "default",
-                  animationDelay: `${i * 0.08}s`,
-                  animation: "fadeUp 0.6s ease both",
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)";
-                  (e.currentTarget as HTMLElement).style.boxShadow = `0 16px 40px rgba(0,0,0,0.3), 0 0 0 1px ${f.color}25`;
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.transform = "";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "";
-                }}
+                className="glass feature-card"
+                /* The hover lift used to be onMouseEnter/onMouseLeave writing
+                   inline styles, which forced the whole landing page to be a
+                   client component. It is a :hover rule now; the only thing
+                   that varies per card is the ring colour, passed as a custom
+                   property. */
+                style={
+                  {
+                    padding: "1.75rem",
+                    animationDelay: `${i * 0.08}s`,
+                    animation: "fadeUp 0.6s ease both",
+                    "--feature-glow": `${f.color}25`,
+                  } as React.CSSProperties
+                }
               >
                 <div style={{ fontSize: "2rem", marginBottom: "0.875rem" }}>{f.icon}</div>
                 <h3
