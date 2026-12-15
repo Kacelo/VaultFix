@@ -29,6 +29,10 @@ const SATISFIED_RATING = 4;
 
 export type LandingStat = { value: string; label: string };
 
+/** A figure plus the number behind it, so the filter can test the value and
+ *  not the way it happens to be written. */
+type Candidate = LandingStat & { n: number };
+
 export async function getLandingStats(): Promise<LandingStat[]> {
   const [verifiedElectricians, faultsResolved, certificates, reviewTotal, reviewsSatisfied] =
     await Promise.all([
@@ -39,25 +43,29 @@ export async function getLandingStats(): Promise<LandingStat[]> {
       prisma.review.count({ where: { rating: { gte: SATISFIED_RATING } } }),
     ]);
 
-  const stats: LandingStat[] = [
-    { value: verifiedElectricians.toLocaleString(), label: "Verified Electricians" },
-    { value: faultsResolved.toLocaleString(), label: "Faults Resolved" },
-    { value: certificates.toLocaleString(), label: "Certificates Issued" },
+  const candidates: Candidate[] = [
+    { n: verifiedElectricians, value: verifiedElectricians.toLocaleString(), label: "Verified Electricians" },
+    { n: faultsResolved, value: faultsResolved.toLocaleString(), label: "Faults Resolved" },
+    { n: certificates, value: certificates.toLocaleString(), label: "Certificates Issued" },
   ];
 
   if (reviewTotal >= MIN_REVIEWS_FOR_SATISFACTION) {
-    stats.push({
-      value: `${Math.round((reviewsSatisfied / reviewTotal) * 100)}%`,
-      label: "Client Satisfaction",
-    });
+    const percent = Math.round((reviewsSatisfied / reviewTotal) * 100);
+    candidates.push({ n: percent, value: `${percent}%`, label: "Client Satisfaction" });
   }
 
   /**
-   * A zero is dropped rather than printed.
+   * Nothing at or below zero is shown.
    *
    * "0 Certificates Issued" on a landing page is an argument against signing
-   * up. Counting honestly does not oblige us to advertise an empty shelf — and
+   * up. Counting honestly does not oblige us to advertise an empty shelf, and
    * each figure reappears on its own the week after it has something to say.
+   *
+   * The test is on `n`, not on the rendered string: filtering `value !== "0"`
+   * would keep a satisfaction score of "0%" — every review below four stars —
+   * which is the single figure we would least want on the page.
    */
-  return stats.filter((s) => s.value !== "0");
+  return candidates
+    .filter((c) => c.n > 0)
+    .map(({ value, label }) => ({ value, label }));
 }
