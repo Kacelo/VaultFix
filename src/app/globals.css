@@ -564,3 +564,19 @@ select.input option[value=""] {
     padding-top: 0.6rem;
   }
 }
+
+/* Landing feature cards.
+ *
+ * This lift was onMouseEnter/onMouseLeave handlers writing inline styles,
+ * which made the entire 486-line landing page a client component for the sake
+ * of one hover effect — and, incidentally, stopped it reading its own stats
+ * from the database. The ring colour is the only per-card part, passed in as
+ * --feature-glow. */
+.feature-card {
+  transition: transform 0.25s, box-shadow 0.25s;
+  cursor: default;
+}
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--feature-glow, transparent);
+}
